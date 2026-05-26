@@ -1,0 +1,367 @@
+pipeline {
+    agent any
+
+    environment {
+        // BUILD_ID = "${env.JOB_NAME}-${env.BUILD_NUMBER}"
+        DOCKER_IMAGE_NAME = 'iamproz2911/test'
+        DOCKER_IMAGE_TAG = "staging-${env.BUILD_NUMBER}"
+        DOCKER_IMAGE = "${DOCKER_IMAGE_NAME}:${DOCKER_IMAGE_TAG}"
+        HOST_IP = ''
+        EC2_PROD_IP = ''
+    }
+
+    stages {
+        stage('Clone') {
+            steps {
+                git credentialsId: 'gitssh', url: 'git@github.com:iseproz2911'
+            }
+        }
+
+       stage('Setup Environment') {
+            steps {
+                sh '''
+                    python3 -m venv venv
+                    . venv/bin/activate
+                    pip install --upgrade pip
+                    pip install -r requirements.txt
+                '''
+            }
+        }  
+
+        stage('Initialize DB') {
+            steps {
+                sh '''
+                    mysql -h mysql-container -P 3306 -u username -p< init.sql
+                '''
+            }
+        }
+
+        stage('Security Unit Test') {
+            steps {
+                echo 'UnitTest'
+                sh '''
+                    . venv/bin/activate
+                    python3 -m unittest discover -s unittest -p "test_*.py" || { echo "Unit tests failed"; exit 1; }
+                '''
+            }
+        }
+
+        stage('Static Security Scans') {
+            parallel {
+                stage('CodeQL Analyze') {
+                    steps {
+                        sh '''
+                            codeql pack install my-codeql-queries/my-python-queries
+                            rm -rf codeql-db/
+                            codeql database create codeql-db --language=python --source-root=. --overwrite
+                            codeql database analyze codeql-db \
+                                my-codeql-queries/my-python-queries/my-suite.qls \
+                                --format=sarifv2.1.0 \
+                                --output=codeql-results.sarif
+                        '''
+                        recordIssues tools: [sarif(pattern: 'codeql-results.sarif')]
+                    }
+                }
+
+                stage('Security Scan with Safety') {
+                    environment {
+                        SAFETY_API_KEY = credentials('safety-api-token')
+                    }
+                    steps {
+                        sh '''
+                            . venv/bin/activate
+                            pip install safety
+                            safety scan -r requirements.txt --json > safety-report.json || true
+                        '''
+                    }
+                }
+
+                stage('OWASP Dependency Check') {
+                    environment {
+                       NVD_API_KEY = credentials('nvd-api-key')
+                    }
+                    steps {
+                        sh '''
+                            mkdir -p dependency-check-report
+                            dependency-check.sh \
+                                --project "Flask App" \
+                                --scan . \
+                                --format "ALL" \
+                                --out dependency-check-report
+                        '''
+                        dependencyCheckPublisher pattern: 'dependency-check-report/dependency-check-report.xml'
+                    }
+                }
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                sh '''
+                    docker build --no-cache -t $DOCKER_IMAGE .
+                '''
+            }
+        }
+
+        stage('Start Staging Container') {
+            steps {
+                sh '''
+                    docker rm -f flask_staging || true
+                    docker run -d --name flask_staging --network=mynet $DOCKER_IMAGE
+                    sleep 15
+                '''
+            }
+        }
+             
+        stage('DAST Scans') {
+            parallel {
+                stage('SQLMap Scan') {
+                    steps {
+                        sh '''
+                            FLASK_IP=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' flask_staging) #flask_staging_${BUILD_ID}
+                            echo "Container IP: $FLASK_IP"
+
+                            SQLMAP_TXT="$WORKSPACE/sqlmap-report.txt"
+
+                            sqlmap -u "http://${FLASK_IP}:5000/vuln-sqli?id=1" --flush-session --batch --level=1 --risk=1 --technique=U --timeout=5 --retries=0 --threads=4 -v 2 > "$SQLMAP_TXT" 2>&1
+
+                            cat "$SQLMAP_TXT"
+                        '''
+                    }
+                    post {
+                        success {
+                            archiveArtifacts artifacts: 'sqlmap-report.txt'
+                        }
+                    }
+                }
+
+                        stage('OWASP ZAP Scan') {
+                            steps {
+                                script {
+                                    def target = "http://flask_staging:5000"
+                                    sh '''
+                                        echo "Spidering..."
+                                        curl -s "http://zap-daemon:8080/JSON/spider/action/scan/?url=''' + target + '''&recurse=true" > spider_id.json
+                                        until [ "$(curl -s "http://zap-daemon:8080/JSON/spider/view/status/" | jq -r .status)" = "100" ]; do
+                                            sleep 1
+                                        done
+
+                                        echo "Active scanning..."
+                                        curl -s "http://zap-daemon:8080/JSON/ascan/action/scan/?url=''' + target + '''" > ascan_id.json
+                                        until [ "$(curl -s "http://zap-daemon:8080/JSON/ascan/view/status/" | jq -r .status)" = "100" ]; do
+                                            sleep 5
+                                        done
+
+                                        echo "Exporting reports..."
+                                        curl -s "http://zap-daemon:8080/OTHER/core/other/htmlreport/"  > zap-report.html
+                                        curl -s "http://zap-daemon:8080/OTHER/core/other/jsonreport/"  > zap-report.json
+                                    '''
+                                }
+                            }
+                    post {
+                        always {
+                            archiveArtifacts artifacts: 'zap-report.*', allowEmptyArchive: true
+                            publishHTML(target: [
+                                reportDir: '.',
+                                reportFiles: 'zap-report.html',
+                                reportName: 'ZAP HTML Report',
+                                keepAll: true,
+                                alwaysLinkToLastBuild: true
+                            ])
+                        }
+                    }
+                } 
+            }
+        } 
+
+        stage('Decision') {
+            steps {
+                script {
+                    def ruleMatchCount = sh(
+                        script: """
+                            jq '[.runs[].results[] | select(
+                                .ruleId == "py/sql-injection" or
+                                .ruleId == "py/template-injection" or
+                                .ruleId == "py/unsafe-deserialization" or
+                                .ruleId == "py/command-line-injection" or
+                                .ruleId == "py/path-injection" or
+                                .ruleId == "py/hardcoded-credentials" or
+                                .ruleId == "py/flask-debug" or
+                                .ruleId == "py/full-ssrf" or
+                                .ruleId == "py/log-injection" or
+                                .ruleId == "py/jinja2/autoescape-false" or
+                                .ruleId == "py/reflective-xss"
+                            )] | length' codeql-results.sarif
+                        """,
+                        returnStdout: true
+                    ).trim().toInteger()
+
+                    def zapHigh = sh(
+                        script: "jq '[.site[].alerts[] | select(.riskcode==\"3\")] | length' zap-report.json",
+                        returnStdout: true
+                    ).trim().toInteger()
+
+                    def sqlmapTxt = readFile('sqlmap-report.txt')
+                    def sqlInjectionDetected = sqlmapTxt.contains("back-end DBMS is MySQL")
+
+                    def safetyHigh = sh(
+                        script: "grep -i 'Severity HIGH' safety-report.json | wc -l",
+                        returnStdout: true
+                    ).trim().toInteger()
+
+                    echo "Security Summary: CodeQL=${ruleMatchCount} | ZAP=${zapHigh} | SQLMap=${sqlInjectionDetected} | Safety=${safetyHigh}"
+
+                    if (ruleMatchCount > 0 || zapHigh > 0 || sqlInjectionDetected || safetyHigh > 0) {
+                        currentBuild.result = 'FAILURE'
+                        error("Security scan failed")
+                    }
+                }
+            }
+        }
+
+        stage('Push to Docker Hub') {
+            steps {
+                withDockerRegistry(credentialsId: 'docker-hub', url: 'https://index.docker.io/v1/') {
+                    sh '''
+                        docker tag $DOCKER_IMAGE $DOCKER_IMAGE_NAME:latest
+                        docker push $DOCKER_IMAGE_NAME:latest
+                    '''
+                }
+            }
+        }
+
+        stage('Clean Docker') {
+            steps {
+                script {
+                    sh """
+                        echo "Cleaning Docker..."
+
+                        CURRENT_TAG="staging-${BUILD_NUMBER}"
+
+                        docker images --format "{{.Repository}}:{{.Tag}}" | grep 'iamproz2911/test:staging-' | grep -v "\${CURRENT_TAG}" | while read image; do
+                            echo "Removing image: \$image"
+                            docker rmi -f "\$image" || true
+                        done
+
+                        echo "Done cleaning!"
+                    """
+                }
+            }
+        }
+
+        stage('Deploy to Production') {
+            steps {
+                echo 'Deploying to production EC2'
+                script {
+                    sshagent(['ec2-ssh']) {
+                        sh '''
+                            ssh -o StrictHostKeyChecking=no ubuntu@${EC2_PROD_IP} '
+                                set -e
+                                echo "Pulling latest Docker image"
+                                docker pull iamproz2911/test:latest
+
+                                docker stop test || true
+                                docker rm test || true
+
+                                docker container prune -f
+                                docker image prune -f
+
+                                docker run -d \
+                                    --name test \
+                                    -p 80:5000 \
+                                    --restart unless-stopped \
+                                    iamproz2911/test:latest
+
+                                echo "Deployment on EC2 done!" 
+                            '
+                        '''
+                    }
+                }
+            }
+        }
+    }
+
+    post {
+        failure {
+            script {
+                def emailMap = [
+                    "namchamchi": "nhatnam372002@gmail.com"
+                ]
+                def committerUsername = sh(script: 'git log -1 --pretty=format:"%an"', returnStdout: true).trim()
+                def committerEmail = emailMap.get(committerUsername, "prozjisoo@gmail.com")
+
+                def sarifUrl = "https://surely-eager-seasnail.ngrok-free.app/job/${env.JOB_NAME}/${env.BUILD_NUMBER}/sarif/"
+                def buildDashboardUrl = "http://172.20.10.2:5050//builds/${env.JOB_NAME}/${env.BUILD_NUMBER}"
+
+                sh """
+                    curl -X POST http://172.20.10.2:5050//api/report \
+                        -H "Content-Type: application/json" \
+                        -d '{
+                            "job_name": "${env.JOB_NAME}",
+                            "build_number": "${env.BUILD_NUMBER}",
+                            "status": "FAILED",
+                            "log_url": "${env.BUILD_URL}",
+                            "sarif_url": "${sarifUrl}"
+                        }'
+                """
+
+                mail( 
+                    to: committerEmail,
+                    subject: "Build FAILED - ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+                    body: """Xin chào ${committerUsername},
+
+Pipeline Jenkins của bạn đã thất bại ở build #${env.BUILD_NUMBER}.
+Vui lòng kiểm tra commit gây lỗi.
+
+Log(DevOps Only): ${env.BUILD_URL}
+Xem chi tiết lỗi tại: ${buildDashboardUrl}
+
+Trân trọng,
+Hệ thống CI/CD
+"""
+                )
+            }
+        }
+        success {
+            script {
+                def sarifUrl = "https://surely-eager-seasnail.ngrok-free.app/job/${env.JOB_NAME}/${env.BUILD_NUMBER}/sarif/"
+                mail(
+                    to: 'mymail@gmail.com',
+                    cc: 'ccedpeople@gamil.com',
+                    subject: "SUCCESSFUL: Build ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+                    body: """Build thành công!
+
+Job: ${env.JOB_NAME}
+Build #: ${env.BUILD_NUMBER}
+
+Xem log tại: 
+${env.BUILD_URL}
+
+Blue Ocean:
+${env.RUN_DISPLAY_URL}
+"""
+                )
+            }
+        }
+        aborted {
+            script {
+                mail(
+                    to: 'mymail@gmail.com',
+                    cc: 'ccedpeople@gamil.com',
+                    subject: "ABORTED: Build ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+                    body: """Build đã bị huỷ.
+
+Job: ${env.JOB_NAME}
+Build #: ${env.BUILD_NUMBER}
+
+Xem log tại:
+${env.BUILD_URL}
+
+Blue Ocean:
+${env.RUN_DISPLAY_URL}
+"""
+                )
+            }
+        }
+    }
+}

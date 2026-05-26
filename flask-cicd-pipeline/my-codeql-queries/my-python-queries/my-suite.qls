@@ -1,0 +1,16 @@
+- query: ssti2.ql
+- query: ssti.ql
+- query: ssrf2.ql
+- query: ssrf.ql
+- query: sql-injection.ql
+- query: sensitiveData.ql
+- query: reflectedxss.ql
+- query: pathinject.ql
+- query: logfogery.ql
+- query: hardcoded_credentials.ql
+- query: insecuretemfile.ql
+- query: flaskrun.ql
+- query: filepermission.ql
+- query: deserialize.ql
+- query: cmdinject2.ql
+- query: cmdinject1.ql

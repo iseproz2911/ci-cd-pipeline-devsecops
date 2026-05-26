@@ -1,0 +1,85 @@
+stage('DAST Scans') {
+    parallel {
+        stage('SQLMap Scan') {
+            steps {
+                sh '''
+                    FLASK_IP=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' flask_staging)
+                    echo "Container IP: $FLASK_IP"
+
+                    SQLMAP_TXT="$WORKSPACE/sqlmap-report.txt"
+
+                    sqlmap -u "http://${FLASK_IP}:5000/vuln-sqli?id=1" \
+                        --crawl=1 \
+                        --batch --level=5 --risk=3 \
+                        --technique=BEUSTQ \
+                        --timeout=10 --retries=1 --threads=10 \
+                        -v 3 > "$SQLMAP_TXT" 2>&1
+
+                    sqlmap -u "http://${FLASK_IP}:5000/vuln-sqli-login?username=admin&password=test" \
+                        --batch --level=5 --risk=3 \
+                        --technique=BEUSTQ \
+                        --timeout=10 --retries=1 --threads=10 \
+                        -v 3 >> "$SQLMAP_TXT" 2>&1
+
+                    cat "$SQLMAP_TXT"
+                '''
+            }
+            post {
+                success {
+                    archiveArtifacts artifacts: 'sqlmap-report.txt'
+                }
+            }
+        }
+
+        stage('OWASP ZAP Scan') {
+            steps {
+                script {
+                    def target = "http://flask_staging:5000"
+                    sh '''
+                        for id in $(curl -s "http://zap-daemon:8080/JSON/ascan/view/scanners/" | jq '.scanners[].id'); do
+                            curl -s "http://zap-daemon:8080/JSON/ascan/action/setScannerAlertThreshold/?id=$id&alertThreshold=LOW"
+                            curl -s "http://zap-daemon:8080/JSON/ascan/action/setScannerAttackStrength/?id=$id&attackStrength=INSANE"
+                        done
+
+                        echo "Spidering..."
+                        curl -s "http://zap-daemon:8080/JSON/spider/action/scan/?url=${target}&recurse=true" > spider_id.json
+                        sleep 2
+
+                        while [ "$(curl -s "http://zap-daemon:8080/JSON/spider/view/status/" | jq -r .status)" != "100" ]; do
+                            echo "Spidering in progress..."
+                            sleep 3
+                        done
+
+                        echo "Passive scan"
+                        sleep 5
+
+                        echo "Active scanning..."
+                        curl -s "http://zap-daemon:8080/JSON/ascan/action/scan/?url=${target}&recurse=true" > ascan_id.json
+                        sleep 5
+
+                        while [ "$(curl -s "http://zap-daemon:8080/JSON/ascan/view/status/" | jq -r .status)" != "100" ]; do
+                            echo "Active scanning in progress..."
+                            sleep 5
+                        done
+
+                        echo "Exporting reports..."
+                        curl -s "http://zap-daemon:8080/OTHER/core/other/htmlreport/"  > zap-report.html
+                        curl -s "http://zap-daemon:8080/OTHER/core/other/jsonreport/"  > zap-report.json
+                    '''
+                }
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'zap-report.*', allowEmptyArchive: true
+                    publishHTML(target: [
+                        reportDir: '.',
+                        reportFiles: 'zap-report.html',
+                        reportName: 'ZAP HTML Report',
+                        keepAll: true,
+                        alwaysLinkToLastBuild: true
+                    ])
+                }
+            }
+        }
+    }
+}
