@@ -1,0 +1,10 @@
+hello; whoami
+'hello; whoami' 
+hello $(whoami)
+'hello $(whoami)' 
+hello; echo $(whoami)
+
+hello & calc
+
+hello & calc
+

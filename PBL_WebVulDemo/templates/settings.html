@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cấu hình hệ thống</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <h1>Cấu hình hệ thống</h1>
+    
+    <h2>Nhập JSON</h2>
+    <form action="{{ url_for('settings.settings') }}" method="POST">
+        <textarea name="json_data" rows="5" cols="30">{{ json_data }}</textarea><br>
+        <button type="submit">Lưu JSON</button>
+    </form>
+    
+    <h2>Tải Pickle</h2>
+    <form action="{{ url_for('settings.load_pickle') }}" method="POST" enctype="multipart/form-data">
+        <input type="file" name="pickle_file"><br>
+        <button type="submit">Load Pickle</button>
+    </form>
+
+    <br><br>
+    <a href="{{ url_for('profile') }}">Quay lại hồ sơ</a>
+</body>
+</html>

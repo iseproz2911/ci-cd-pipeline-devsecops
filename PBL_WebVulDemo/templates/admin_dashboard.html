@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>Xin chào, Admin!</h1>
+        <nav>
+            <a href="{{ url_for('notifications.view_notifications') }}" class="btn">Quản lý thông báo</a>
+            <a href="{{ url_for('logout') }}" class="btn logout">Đăng xuất</a>
+        </nav>
+        <hr>
+
+        <h2>Quản lý người dùng</h2>
+        <table>
+            <tr>
+                <th>ID</th>
+                <th>Username</th>
+                <th>Email</th>
+                <th>Hành động</th>
+            </tr>
+            {% for user in users %}
+            <tr>
+                <td>{{ user.id }}</td>
+                <td>{{ user.username }}</td>
+                <td>{{ user.email }}</td>
+                <td>
+                    <form method="POST" action="{{ url_for('admin.delete_user', user_id=user.id) }}">
+                        <button type="submit" class="btn danger">Xóa</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+</body>
+</html>

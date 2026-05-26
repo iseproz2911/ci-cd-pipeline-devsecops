@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đăng nhập</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <h2>Đăng nhập</h2>
+
+    {% if request.method == "POST" %}
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <p class="{{ category }}">{{ message }}</p>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    {% endif %}
+
+    <form method="post">
+        <label for="username">Tên đăng nhập:</label>
+        <input type="text" name="username" required><br>
+
+        <label for="password">Mật khẩu:</label>
+        <input type="password" name="password" required><br>
+
+        <button type="submit">Đăng nhập</button>
+    </form>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <p class="{{ category }}">{{ message }}</p>
+        {% endfor %}
+    {% endif %}
+    {% endwith %}
+
+    <p><a href="{{ url_for('forgot_password') }}">Quên mật khẩu?</a></p>
+    
+    <p><a href="{{ url_for('register') }}">Chưa có tài khoản? Đăng ký ngay</a></p>
+</body>
+</html>

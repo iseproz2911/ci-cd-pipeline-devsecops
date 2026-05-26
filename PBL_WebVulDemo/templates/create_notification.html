@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tạo Thông Báo</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <h1>Gửi Thông Báo</h1>
+    <form action="{{ url_for('notifications.create_notification') }}" method="POST">
+        <label for="title">Tiêu đề:</label>
+        <input type="text" name="user_id" placeholder="Nhập user_id" required>
+        <input type="text" id="title" name="title" required><br>
+        <label for="content">Nội dung:</label>
+        <textarea id="message" name="message" required></textarea><br>
+        <textarea id="content" name="content" required></textarea><br>
+        <button type="submit">Gửi</button>
+    </form>
+</body>
+</html>

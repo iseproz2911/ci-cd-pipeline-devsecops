@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notifications</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <h1>Notifications</h1>
+    {% if notifications %}
+    <ul>
+        {% for notification in notifications %}
+            <li>
+                <strong>User ID:</strong> {{ notification['user_id'] }} <br>
+                <strong>Message:</strong> {{ notification['message'] }} <br>
+                <strong>Status:</strong> {{ notification['status'] }}
+                
+                {% if notification['status'] == 'pending' %}
+                    <form action="{{ url_for('notifications.approve_notification', notification_id=notification['id']) }}" method="POST" style="display:inline;">
+                        <button type="submit">Duyệt</button>
+                    </form>
+                    <form action="{{ url_for('notifications.reject_notification', notification_id=notification['id']) }}" method="POST" style="display:inline;">
+                        <button type="submit">Từ chối</button>
+                    </form>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+        <p>No notifications available.</p>
+    {% endif %}
+
+    <a href="{{ url_for('admin.admin_dashboard') }}">Back to Dashboard</a>
+</body>
+</html>

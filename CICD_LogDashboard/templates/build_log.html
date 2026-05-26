@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8" />
+    <title>Build #{{ data.build_number }} - {{ data.job_name }}</title>
+    <link rel="stylesheet"
+      href="{{ url_for('static', filename='css/styles.css', _external=True) }}">
+    <link rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+    <script>
+
+    function toggleFix(id) {
+      var el = document.getElementById('fix-' + id);
+      var arrow = document.getElementById('arrow-' + id);
+      if (el.style.display === 'none') {
+        el.style.display = 'block';
+        arrow.innerText = '▼';
+      } else {
+        el.style.display = 'none';
+        arrow.innerText = '►';
+      }
+    }
+
+    function filterCheats() {
+      const input = document.getElementById("cheatSearch").value.toLowerCase();
+      const iframe = document.getElementById("cheatIframe").contentWindow;
+      iframe.postMessage({ type: "filter", keyword: input }, "*");
+    }
+
+    function filterEntries() {
+      var input = document.getElementById('searchBox').value.toLowerCase();
+      var entries = document.getElementsByClassName('sarif-entry');
+      Array.from(entries).forEach(function (entry) {
+        var textContent = entry.textContent.toLowerCase();
+        if (textContent.includes(input)) {
+          entry.style.display = '';
+        } else {
+          entry.style.display = 'none';
+        }
+      });
+    }
+
+    function showSection(id) {
+      const sections = ['codeql', 'owasp', 'safety', 'sqlmap', 'zap', 'x'];
+      sections.forEach(section => {
+        const el = document.getElementById(section);
+        if (el) {
+          el.style.display = (section === id) ? 'block' : 'none';
+        }
+      });
+    }
+
+    function filterByAlertName() {
+      const input = document.getElementById("searchBoxName").value.toLowerCase();
+      const rows = document.querySelectorAll(".alert-table tbody tr");
+
+      rows.forEach(row => {
+        const alertCell = row.querySelector("td");
+        if (alertCell) {
+          const text = alertCell.textContent.toLowerCase();
+          row.style.display = text.includes(input) ? "" : "none";
+        }
+      });
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+      const expandableElements = document.querySelectorAll(".expandable");
+
+      expandableElements.forEach(function (el) {
+        const fullText = el.innerHTML.trim();
+        const words = fullText.split(/\s+/);
+
+        if (words.length > 30) {
+          const shortText = words.slice(0, 30).join(" ") + "...";
+
+          const toggleLink = document.createElement("a");
+          toggleLink.href = "#";
+          toggleLink.textContent = " See more";
+          toggleLink.style.color = "#007bff";
+          toggleLink.style.textDecoration = "underline";
+
+          el.innerHTML = shortText + " ";
+          el.appendChild(toggleLink);
+
+          let expanded = false;
+
+          toggleLink.addEventListener("click", function (e) {
+            e.preventDefault();
+            if (!expanded) {
+              el.innerHTML = fullText + ' ';
+              toggleLink.textContent = " See less";
+              el.appendChild(toggleLink);
+              expanded = true;
+            } else {
+              el.innerHTML = shortText + ' ';
+              toggleLink.textContent = " See more";
+              el.appendChild(toggleLink);
+              expanded = false;
+            }
+          });
+        }
+      });
+    });
+
+    function showSection(id) {
+      const sections = ['codeql', 'owasp', 'safety', 'sqlmap', 'zap', 'x'];
+
+      sections.forEach(section => {
+        const el = document.getElementById(section);
+        if (el) {
+          el.style.display = (section === id) ? 'block' : 'none';
+        }
+
+        const navItem = document.getElementById('nav-' + section);
+        if (navItem) {
+          if (section === id) {
+            navItem.classList.add('active');
+          } else {
+            navItem.classList.remove('active');
+          }
+        }
+      });
+    }
+
+
+    window.onload = function () {
+      showSection('codeql');
+    };
+  </script>
+
+  </head>
+
+  <body>
+    <div class="dashboard-container">
+      <div class="sidebar">
+        <h2 class="title-menu">🔐 Security Dashboard</h2>
+        <ul class="nav-list">
+          <li id="nav-codeql" class="nav-item"><span class="icon">🧠</span> <a
+              href="javascript:void(0);"
+              onclick="showSection('codeql')" class="nav-link">SAST
+              CodeQL</a></li>
+          <li id="nav-owasp" class="nav-item"><span class="icon">📦</span> <a
+              href="javascript:void(0);"
+              onclick="showSection('owasp')" class="nav-link">SAST OWASP
+              Dependency</a></li>
+          <li id="nav-safety" class="nav-item"><span class="icon">🐍</span> <a
+              href="javascript:void(0);"
+              onclick="showSection('safety')" class="nav-link">SAST Safety
+              (Python)</a></li>
+          <li id="nav-sqlmap" class="nav-item"><span class="icon">💉</span> <a
+              href="javascript:void(0);"
+              onclick="showSection('sqlmap')" class="nav-link">DAST SQLMap Scan
+              SQLi</a></li>
+          <li id="nav-zap" class="nav-item"><span class="icon">⚡</span> <a
+              href="javascript:void(0);"
+              onclick="showSection('zap')" class="nav-link">DAST OWASP ZAP
+              Report</a></li>
+          <li id="nav-x" class="nav-item push-to-bottom">
+            <span class="icon">📄</span>
+            <a href="javascript:void(0);" onclick="showSection('x')"
+              class="nav-link">Document Security Owasp</a>
+          </li>
+        </ul>
+      </div>
+
+      <div class="main-content">
+        <div class="main-header">
+          <h1>Build #{{ data.build_number }} - {{ data.job_name }}</h1>
+
+          <details>
+            <summary><strong>📄 View Detail Log Build</strong></summary>
+            <div
+              style="max-height: 400px; overflow-y: auto; border: 1px solid #ccc; padding: 10px;">
+              <pre>{{ data.log }}</pre>
+            </div>
+          </details>
+
+          <div class="report-download">
+            <h2>Download Report</h2>
+            <a href="/download-pdf/{{ data.job_name }}/{{ data.build_number }}"
+              class="btn">💾 PDF Report</a>
+          </div>
+        </div>
+
+        <hr>
+
+        <!--SAST CodeQL Report -->
+        <div id="codeql" style="padding-bottom: 50px;">
+          <h2>SAST CodeQL Report</h2>
+          <div class="search-container">
+            <i class="fas fa-search search-icon"></i>
+            <input type="text" id="searchBox"
+              placeholder="Search vulnerabilities" onkeyup="filterEntries()" />
+          </div>
+
+          {% if sarif_results %}
+          {% for result in sarif_results %}
+          <div class="sarif-entry {{ result.level }}">
+            <div><strong>{{ result.file }}:{{ result.line }}</strong></div>
+            <div>{{ result.message }}</div>
+            <div><strong>Rule:</strong> {{ result.ruleId }} - {{ result.ruleName
+              }}</div>
+            {% if result.vuln %}
+            <div>
+              <span id="arrow-{{ loop.index }}" class="arrow"
+                onclick="toggleFix({{ loop.index }})">►</span>
+              <span><strong>Fix Suggestion</strong></span>
+            </div>
+            <div id="fix-{{ loop.index }}" class="fix-section">
+              <p><strong>{{ result.vuln.name }}</strong></p>
+              <p><strong>OWASP 2017:</strong> {{ result.vuln.owasp_2017 }}</p>
+              <p><strong>OWASP 2021:</strong> {{ result.vuln.owasp_2021 }}</p>
+              <p><strong>Fix:</strong> {{ result.vuln.fix }}</p>
+              <p><a href="{{ result.vuln.reference }}"
+                  target="_blank">Reference</a></p>
+            </div>
+            {% endif %}
+          </div>
+          {% endfor %}
+          {% else %}
+          <p>No CodeQL results found.</p>
+          {% endif %}
+        </div>
+
+        <!--OWASP Dependency Vulnerabilities -->
+        <div id="owasp" style="padding-bottom: 50px;">
+          <h2>OWASP Dependency Vulnerabilities</h2>
+          <table class="alert-table">
+            <thead>
+              <tr>
+                <th>File</th>
+                <th>Vulnerability</th>
+                <th>Severity</th>
+                <th>CWE</th>
+                <th>Description</th>
+                <th>Reference</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% if owasp_results %}
+              {% for v in owasp_results %}
+              <tr class="error">
+                <td>{{ v.file }}</td>
+                <td>{{ v.name }}</td>
+                <td>{{ v.severity }}</td>
+                <td>{{ v.cwe }}</td>
+                <td>{{ v.description }}</td>
+                <td><a href="{{ v.reference }}"
+                    target="_blank">Reference</a></td>
+              </tr>
+              {% endfor %}
+              {% else %}
+              <tr>
+                <td colspan="6" style="text-align:center; color: #888;">No OWASP
+                  Dependency results found.</td>
+              </tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+
+        <!--Python Dependency (Safety) -->
+        <div id="safety" style="padding-bottom: 50px;">
+          <h2>Python Dependency (Safety)</h2>
+          {% if safety_results %}
+          {% for s in safety_results %}
+          <div class="sarif-entry {{ s.severity|lower }}">
+            <div><strong>Package:</strong> {{ s.package_name }}</div>
+            <div><strong>Installed Version:</strong> {{ s.installed_version
+              }}</div>
+            <div><strong>Vulnerable Spec:</strong> {{ s.vulnerable_spec or "N/A"
+              }}</div>
+            <div><strong>Severity:</strong> {{ s.severity }}</div>
+            <div><strong>CVE:</strong> {% if s.cve != "N/A" %}<a
+                href="https://cve.mitre.org/cgi-bin/cvename.cgi?name={{ s.cve }}"
+                target="_blank">{{ s.cve }}</a>{% else
+              %}N/A{% endif %}</div>
+            <div><strong>Advisory:</strong> {{ s.advisory }}</div>
+          </div>
+          {% endfor %}
+          <div class="sarif-entry">
+            <span class="arrow" onclick="toggleFix('safety-global')">►</span>
+            <strong>Fix Suggestion (A06 OWASP 2021)</strong>
+            <div id="fix-safety-global" class="fix-section">
+              <p><strong>Issue:</strong> Vulnerable and Outdated Components</p>
+              <p><strong>Fix:</strong> Luôn cập nhật thư viện, kiểm soát
+                dependency bằng lock file. Dùng lệnh pip install --upgrade {vul.lib_version} sau đó pip freeze > requirements.txt</p>
+              <p><a
+                  href="https://owasp.org/Top10/A06_2021-Vulnerable_and_Outdated_Components/"
+                  target="_blank">Chi tiết
+                  tại OWASP A06</a></p>
+            </div>
+          </div>
+          {% else %}
+          <p>No Safety vulnerabilities found.</p>
+          {% endif %}
+        </div>
+
+        <!-- DAST SQLMap Report (SQLi) -->
+        <div id="sqlmap" style="padding-bottom: 50px;">
+          <h2>DAST SQLMap Report (SQLi)</h2>
+          {% if sqlmap_error %}<p style="color:red">{{ sqlmap_error }}</p>{%
+          endif %}
+          {% if sqlmap_results %}
+          {% for sql in sqlmap_results %}
+          <div class="sarif-entry medium">
+            <div><strong>Parameter:</strong> {{ sql.parameter }}</div>
+            <div><strong>Technique:</strong> {{ sql.technique }}</div>
+            <div><strong>Payload:</strong> {{ sql.payload }}</div>
+            <div><strong>DBMS:</strong> {{ sql.dbms }}</div>
+            <div>
+              <span id="arrow-sqlmap-{{ loop.index }}" class="arrow"
+                onclick="toggleFix('sqlmap-{{ loop.index }}')">►</span>
+              <strong>Fix Suggestion</strong>
+            </div>
+            <div id="fix-sqlmap-{{ loop.index }}" class="fix-section">
+              <ul>
+                <li><strong>App-level Fix (Developer):</strong></li>
+                <ul>
+                  <li>Use parameterized queries or <code>ORM</code> instead of
+                    manually concatenating SQL strings</li>
+                  <li>Escape Input </li>
+                  <li>Use libraries like <code>Flask-SQLAlchemy</code> or
+                    <code>MySQL Connector</code> that support
+                    parameter binding.</li>
+                  <li>Example code fix:
+                    <pre><code>
+                      query = f"SELECT * FROM users WHERE id = '{user_input}'"
+                      //fix
+                      cursor.execute("SELECT * FROM users WHERE id = %s", (user_input,))
+                                  </code></pre>
+                  </li>
+                </ul>
+                <li><strong>DB-level Fix (DevSecOps / DBA):</strong></li>
+                <ul>
+                  <li>Ensure stored procedures do not dynamically build SQL from
+                    input.</li>
+                  <li>Use least privilege for DB accounts. Avoid using
+                    root/admin in production.</li>
+                  <li>Disable dangerous SQL functions (like xp_cmdshell, if
+                    using MSSQL).</li>
+                  <li>Enable logging and monitoring for unusual SQL behavior
+                    (WAF/DB Audit logs).</li>
+                  <li>Apply latest security patches to the DB engine.</li>
+                  <li>Enable strict SQL modes (e.g., STRICT_TRANS_TABLES< in
+                    MySQL).</li>
+                  <li>Filter or limit pattern-based queries like LIKE
+                    '%input%'or MATCH AGAINST.</li>
+                </ul>
+              </ul>
+            </div>
+          </div>
+          {% endfor %}
+          <p><a
+              href="https://surely-eager-seasnail.ngrok-free.app/job/{{ data.job_name }}/{{ data.build_number }}/artifact/sqlmap-report.txt"
+              target="_blank">View raw SQLmap log</a></p>
+          {% else %}
+          <p>No SQLMap vulnerabilities found.</p>
+          {% endif %}
+        </div>
+
+        <!-- DAST OWASP ZAP Report -->
+        <div id="zap" style="padding-bottom: 50px;">
+          <h2>DAST OWASP ZAP Report</h2>
+          {% if zap_results %}
+          <div class="search-container">
+            <i class="fas fa-search search-icon"></i>
+            <input type="text" id="searchBoxName"
+              placeholder="Search vulnerabilities"
+              onkeyup="filterByAlertName()" />
+          </div>
+          <table class="alert-table">
+            <thead>
+              <tr>
+                <th class="col-alert">Alert</th>
+                <th class="col-risk">Risk</th>
+                <th class="col-description">Description</th>
+                <th class="col-solution">Solution</th>
+                <th class="col-reference">Reference</th>
+                <th class="col-urls">Affected URLs</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {% for alert in zap_results %}
+              <tr class="{{ alert.risk.split()[0]|lower }}">
+                <td data-label="Alert">{{ alert.name }}</td>
+                <td data-label="Risk">{{ alert.risk }}</td>
+                <td data-label="Description">
+                  <span class="expandable">{{ alert.desc|safe }}</span>
+                </td>
+                <td data-label="Solution">
+                  <span class="expandable">{{ alert.solution|safe }}</span>
+                </td>
+                <td data-label="Reference">
+                  <span class="expandable">{{ alert.reference|safe }}</span>
+                </td>
+
+                <td data-label="Affected URLs">
+                  <ul>
+                    {% for instance in alert.instances %}
+                    <li>
+                      <code>{{ instance.url }}</code>
+                      {% if instance.param %} | Param: <code>{{ instance.param
+                        }}</code>{% endif %}
+                      {% if instance.evidence %} | Evidence: <code>{{
+                        instance.evidence }}</code>{% endif %}
+                    </li>
+                    {% endfor %}
+                  </ul>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          <p><a
+              href="https://surely-eager-seasnail.ngrok-free.app/job/{{ data.job_name }}/{{ data.build_number }}/artifact/zap-report.html"
+              target="_blank">View html report ZAP</a></p>
+          {% else %}
+          <p>No ZAP results found.</p>
+          {% endif %}
+        </div>
+
+        <!-- Document Security OWASP Viewer -->
+        <div id="x" style="display:none; padding-bottom: 50px;">
+          <h2>📄 OWASP Cheat Sheet Documents</h2>
+
+          <div class="search-container">
+            <i class="fas fa-search search-icon"></i>
+            <input type="text" id="cheatSearch" placeholder="Tìm tài liệu..."
+              onkeyup="filterCheats()" />
+          </div>
+          <iframe id="cheatIframe" src="/cheatsheets" width="100%"
+            height="800px"
+            style="border:1px solid #ccc; border-radius: 8px;"></iframe>
+        </div>
+      </div>
+    </div>
+  </body>
+
+</html>

@@ -1,0 +1,30 @@
+message='; calc'
+
+message='; whoami'
+
+message='; whoami'
+
+hello; whoami
+
+hello & calc
+
+hello & whoami
+hello & win.ini
+
+
+hello & win.ini
+
+
+ádasd
+' dasd' 
+sad
+'sad' 
+command=ls; whoami
+'command=ls; whoami' 
+hello'; whoami 
+'hello'; whoami ' 
+hello
+'hello' 
+hello&win.ini
+hello'; win.ini
+'hello'; win.ini' 

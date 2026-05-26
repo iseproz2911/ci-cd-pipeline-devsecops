@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <nav>
+        <a href="{{ url_for('main.dashboard') }}">Trang chủ</a>
+        <a href="{{ url_for('products.products') }}">Sản phẩm</a>
+        <a href="#">Hồ sơ user</a>
+        <a href="{{ url_for('logout') }}">Đăng xuất</a>
+    </nav>
+    <h2>Chào mừng đến với cửa hàng!</h2>
+</body>
+</html>

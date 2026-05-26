@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Danh sách sản phẩm</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Danh sách Sản Phẩm</h1>
+
+        <!-- Form tìm kiếm sản phẩm -->
+        <form method="GET" action="{{ url_for('products.products') }}">
+            <input type="text" name="search" placeholder="Tìm kiếm sản phẩm...">
+            <button type="submit">Tìm kiếm</button>
+        </form>
+
+        <!-- Form chào mừng người dùng -->
+        <form method="GET" action="{{ url_for('products.greet_customer') }}">
+            <input type="text" name="name" placeholder="Nhập tên khách hàng..." value="">
+            <button type="submit">Chào khách hàng</button>
+        </form>
+
+        <!-- Phần hiển thị kết quả tìm kiếm được xử lý bằng JS -->
+        <p id="search-result"></p>
+
+        <!-- Hiển thị bảng sản phẩm -->
+        {% if products %}
+        <table>
+            <tr>
+                <th>ID</th>
+                <th>Tên sản phẩm</th>
+                <th>Giá</th>
+                <th>Mô tả</th>
+            </tr>
+            {% for product in products %}
+            <tr>
+                <td>{{ product[0] }}</td>
+                <td>{{ product[1] }}</td>
+                <td>{{ product[2] }} VND</td>
+                <td>{{ product[3] }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+        {% else %}
+            <p>Không tìm thấy sản phẩm nào.</p>
+        {% endif %}
+
+        <a href="{{ url_for('main.home') }}" class="btn">Trang chủ</a>
+    </div>
+
+    <script src="{{ url_for('static', filename='product.js') }}"></script>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+
+    <script src="{{ url_for('static', filename='stored.js') }}"></script>
+
+    <p id="output"></p>
+
+    <p id="greeting"></p>
+
+</body>
+</html>

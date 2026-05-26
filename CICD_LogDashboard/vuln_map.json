@@ -1,0 +1,93 @@
+{
+  "py/sql-injection": {
+    "name": "SQL Injection",
+    "owasp_2017": "A1: Injection",
+    "owasp_2021": "A03: Injection",
+    "fix": "Không được nối chuỗi SQL từ input người dùng. Hãy sử dụng prepared statements hoặc ORM như SQLAlchemy.",
+    "reference": "https://owasp.org/Top10/A03_2021-Injection/"
+  },
+  "py/template-injection": {
+    "name": "Server-Side Template Injection",
+    "owasp_2017": "A1: Injection",
+    "owasp_2021": "A03: Injection",
+    "fix": "Tránh truyền input người dùng trực tiếp vào template. Dùng hệ thống kiểm soát template an toàn và kiểm tra đầu vào nghiêm ngặt.",
+    "reference": "https://portswigger.net/web-security/server-side-template-injection#how-to-prevent-server-side-template-injection-vulnerabilities"
+  },
+  "py/unsafe-deserialization": {
+    "name": "Insecure Deserialization",
+    "owasp_2017": "A8: Insecure Deserialization",
+    "owasp_2021": "A08: Software and Data Integrity Failures",
+    "fix": "Không deserialize dữ liệu không đáng tin. Dùng format an toàn như JSON thay cho pickle, tránh eval hoặc unserialize không kiểm soát.",
+    "reference": "https://owasp.org/www-project-top-ten/2017/A8_2017-Insecure_Deserialization"
+  },
+  "py/command-line-injection": {
+    "name": "Command Injection",
+    "owasp_2017": "A1: Injection",
+    "owasp_2021": "A03: Injection",
+    "fix": "Tránh sử dụng input người dùng trong lệnh hệ thống. Dùng API nội bộ hoặc thư viện chuẩn thay vì shell, và validate dữ liệu kỹ lưỡng.",
+    "reference": "https://owasp.org/www-community/attacks/Command_Injection"
+  },
+  "js/xss": {
+    "name": "Cross-Site Scripting (Client-side)",
+    "owasp_2017": "A7: Cross-Site Scripting (XSS)",
+    "owasp_2021": "A03: Injection",
+    "fix": "Escape kỹ càng mọi dữ liệu được render ra DOM. Sử dụng Content Security Policy (CSP) và frameworks hỗ trợ auto-escaping.",
+    "reference": "https://owasp.org/www-community/attacks/xss/"
+  },
+  "py/path-injection": {
+    "name": "Path Traversal / Insecure File Upload",
+    "owasp_2017": "A7: Cross-Site Scripting (XSS)",
+    "owasp_2021": "A05: Security Misconfiguration",
+    "fix": "Giới hạn định dạng file, kiểm tra phần mở rộng, và không được tin input đường dẫn. Lưu file theo UUID/tên nội bộ, không theo tên user upload.",
+    "reference": "https://owasp.org/www-community/vulnerabilities/Unrestricted_File_Upload"
+  },
+  "py/hardcoded-credentials": {
+    "name": "Hardcoded Secrets",
+    "owasp_2017": "A3: Sensitive Data Exposure",
+    "owasp_2021": "A02: Cryptographic Failures",
+    "fix": "Không được lưu key, password, token trực tiếp trong code. Sử dụng biến môi trường hoặc hệ thống quản lý secrets như Vault.",
+    "reference": "https://owasp.org/Top10/A02_2021-Cryptographic_Failures/"
+  },
+    "py/flask-debug": {
+    "name": "Flask Debug",
+    "owasp_2017": "A6: Security Misconfiguration",
+    "owasp_2021": "A05: Part of Security Misconfiguration",
+    "fix": "Tránh chạy lệnh flask run --debug hoặc FLASK_ENV=development trên production. DEBUG = False, TESTING = False",
+    "reference": "https://www.exploit-db.com/exploits/43905"
+  },
+  "py/full-ssrf": {
+    "name": "Server-Side Request Forgery (SSRF)",
+    "owasp_2017": "N/A",
+    "owasp_2021": "A10: Server-Side Request Forgery (SSRF)",
+    "fix": "Không được cho phép user cung cấp toàn bộ URL. Sử dụng Whitelist (thay vì BlackList dễ bypass) domain và xác thực địa chỉ IP đích trước khi gửi request.",
+    "reference": "https://owasp.org/Top10/A10_2021-Server-Side_Request_Forgery_(SSRF)/"
+  },
+  "py/log-forgery": {
+    "name": "Log Forgery",
+    "owasp_2017": "A10: Insufficient Logging & Monitoring",
+    "owasp_2021": "A09: Security Logging and Monitoring Failures",
+    "fix": "Không ghi trực tiếp dữ liệu từ người dùng vào log. Cần encode hoặc lọc các ký tự điều khiển như \n, \r, tránh log giả mạo hoặc phá vỡ cấu trúc log.",
+    "reference": "https://owasp.org/www-community/attacks/Log_Injection"
+  },
+    "py/jinja2/autoescape-false": {
+    "name": "Cross‑Site Scripting via Jinja2 autoescape=False",
+    "owasp_2017": "A7: Cross-Site Scripting (XSS)",
+    "owasp_2021": "A03: Injection",
+    "fix": "Không vô hiệu hóa `autoescape` (mặc định là False). Thay vào đó, đặt `autoescape=True` hoặc sử dụng `select_autoescape(['html','xml'])` để tự động escape các giá trị, ngăn chặn XSS khi render dữ liệu người dùng.",
+    "reference": "https://bandit.readthedocs.io/en/latest/plugins/b701_jinja2_autoescape_false.html"
+  },
+    "py/reflective-xss": {
+    "name": "Reflected Cross‑Site Scripting (Reflected XSS)",
+    "owasp_2017": "A7:Cross‑Site Scripting (XSS)",
+    "owasp_2021": "A03: Injection",
+    "fix": "Không phản hồi trực tiếp dữ liệu chưa được xử lý từ người dùng. Cần dùng các hàm escape hoặc framework để xử lý đầu ra (ví dụ: `html.escape()` trong Python, hoặc `flask.escape()`, sử dụng templating engine với tự động escape dữ liệu). Có thể bổ sung CSP để giảm rủi ro.",
+    "reference": "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html"
+  },
+  "py/sensitive-data": {
+    "name": "Clear-text Storage of Sensitive Information",
+    "owasp_2017": "A3: Sensitive Data Exposure",
+    "owasp_2021": "A02: Cryptographic Failures",
+    "fix": "Không lưu trữ thông tin nhạy cảm (mật khẩu, token, thông tin cá nhân, v.v.) dưới dạng văn bản thuần (plain text). Cần sử dụng mã hóa mạnh (AES, RSA) hoặc băm an toàn (bcrypt, Argon2) tùy theo loại dữ liệu. Đồng thời cần quản lý khóa mã hóa an toàn.",
+    "reference": "https://blog.detectify.com/best-practices/owasp-top-10-sensitive-data-exposure-6/"
+  }
+}

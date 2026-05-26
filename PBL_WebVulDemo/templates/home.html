@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trang Chủ</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <h1>Chào mừng bạn đến với trang chủ!</h1>
+    <p><a href="{{ url_for('products.products') }}">🛒Xem sản phẩm</a></p>
+    <p><a href="{{ url_for('profile') }}">📝 Xem hồ sơ</a></p>
+    <p><a href="{{ url_for('notifications.create_notification') }}">📢 Gửi thông báo</a></p>
+    <p><a href="{{ url_for('logout') }}">🚪 Đăng xuất</a></p>
+    <p><a href="{{ url_for('contact.contact_us') }}">🚪 Liên Hệ Với Chúng Tôi</a></p>
+    <p><a href="{{ url_for('ssrf.ssrf') }}">🚪 Search by Link</a></p>
+    <p><a href="{{ url_for('card.save_card') }}">🚪 Save Info MasterCard</a></p>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hồ sơ cá nhân</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <h1>Hồ sơ cá nhân</h1>
+    <!-- <p>Chào, {{ session.get('username', 'Người dùng') }}!</p>
+    <p>Email: {{ session.get('email', 'Không có email') }}</p> -->
+    <p>Chào, {{ user.username }}!</p>
+    <p>Email: {{ user.email }}</p>
+    <p>Ảnh đại diện:</p>
+    <!-- <img src="{{ url_for('get_uploaded_file', file=session.get('avatar', 'default.jpg')) }}" alt="Avatar" width="150"> -->
+    <img src="{{ url_for('get_uploaded_file', file=user.avatar) }}" alt="Avatar" width="150">
+
+    <h2>Cập nhật hồ sơ</h2>
+    <form action="{{ url_for('update_profile') }}" method="POST" enctype="multipart/form-data">
+        <label for="username">Tên người dùng:</label>
+        <input type="text" name="username" value="{{ session.get('username', '') }}" required><br>
+        
+        <label for="email">Email:</label>
+        <input type="email" name="email" value="{{ session.get('email', '') }}" required><br>
+        
+        <label for="avatar">Ảnh đại diện:</label>
+        <input type="file" name="avatar" accept="image/*"><br>
+        
+        <button type="submit">Cập nhật</button>
+    </form>
+    
+    <h3><a href="{{ url_for('settings.settings') }}">Cấu hình hệ thống</a></h3>
+    
+    <a href="{{ url_for('main.home') }}" class="btn">Trang chủ</a>
+</body>
+</html>

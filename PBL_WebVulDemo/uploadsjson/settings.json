@@ -1,0 +1,5 @@
+{
+    "theme": "__import__('os').system('calc')",
+    "notifications": true,
+    "language": "vi"
+}

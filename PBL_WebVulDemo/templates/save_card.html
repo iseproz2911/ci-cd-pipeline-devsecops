@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Save Credit Card</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 30px;
+    }
+    .form-container {
+      width: 400px;
+      padding: 20px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+    }
+    label {
+      display: block;
+      margin-top: 10px;
+    }
+    input {
+      width: 100%;
+      padding: 6px;
+      margin-top: 4px;
+      border-radius: 4px;
+      border: 1px solid #aaa;
+    }
+    button {
+      margin-top: 15px;
+      padding: 10px;
+      width: 100%;
+      background-color: #007BFF;
+      color: white;
+      border: none;
+      border-radius: 5px;
+    }
+    .message {
+      color: darkred;
+      margin-top: 15px;
+    }
+  </style>
+</head>
+<body>
+  <div class="form-container">
+    <h2>Enter Your Card Information</h2>
+    <form method="post" action="{{ url_for('card.save_card') }}">
+      <label for="card_number">Card Number:</label>
+      <input type="text" name="card_number" id="card_number" required>
+
+      <label for="card_holder">Card Holder:</label>
+      <input type="text" name="card_holder" id="card_holder" required>
+
+      <label for="password">Password:</label>
+      <input type="password" name="password" id="password" required>
+
+      <label for="expiry_date">Expiry Date:</label>
+      <input type="text" name="expiry_date" id="expiry_date" placeholder="MM/YY" required>
+
+      <button type="submit">Save</button>
+    </form>
+    
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="message">
+          {% for category, message in messages %}
+            <p><strong>{{ message }}</strong></p>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+  </div>
+</body>
+</html>
